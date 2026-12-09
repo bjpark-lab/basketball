@@ -22,7 +22,8 @@ function catName(cat){return CATS.find(x=>x[0]===cat)?.[1]||cat}
 function cancelMotion(){state.serial++;if(state.raf!==null){cancelAnimationFrame(state.raf);state.raf=null;}}
 function pause(){if(state.timer!==null){clearInterval(state.timer);state.timer=null;}const a=$('autoplay');if(a)a.textContent='▶ 자동 재생';}
 function sourceIndex(p,step){const st=p.steps[step];if(st?.branchFrom!==undefined)return st.branchFrom;return Math.max(0,step-1);}
-function branchNext(p,step){const st=p.steps[step];const next=step+1;if(next>=p.steps.length)return null;if(p.steps[next]?.continueFrom===step)return next;if(st?.branch||p.steps[next]?.branch)return null;return next;}
+function branchNext(p,step){const st=p.steps[step];
+ if(p.readOptions){const next=step+1;if(step===p.readOptions.decision||next>=p.steps.length)return null;return p.steps[next].option===st.option?next:null;}const next=step+1;if(next>=p.steps.length)return null;if(p.steps[next]?.continueFrom===step)return next;if(st?.branch||p.steps[next]?.branch)return null;return next;}
 function prevStep(p,step){const st=p.steps[step];return st?.branchFrom!==undefined?st.branchFrom:Math.max(0,step-1);}
 function layoutCategories(){
  const el=$('categories');clear(el);
@@ -190,8 +191,8 @@ function draw(p){
  if(zone&&defenders&&state.showDefense){
   st.defenders.forEach((pt,i)=>{
    const [x,y]=mirror(shouldAnimate?(prior.defenders?.[i]||pt):pt);
-   const g=svg('g',{class:'zone-defender'+(i===3&&state.step>=2?' trigger':''),transform:'translate('+x+' '+y+')','data-defender':i+1});
-   g.append(svg('circle',{r:16}));g.append(svg('text',{y:1},'×'));defenders.append(g);zoneDefenders.push([g,i]);
+   const g=svg('g',{class:'zone-defender'+((st.defenseFocus||[]).includes(i+1)?' trigger':''),transform:'translate('+x+' '+y+')','data-defender':i+1});
+   g.append(svg('circle',{r:16}));g.append(svg('text',{y:1,class:p.defenderLabels?'defender-number':''},p.defenderLabels?.[i]||'×'));defenders.append(g);zoneDefenders.push([g,i]);
   });
  }
  for(let i=0;i<5;i++){
@@ -235,12 +236,30 @@ function draw(p){
  }
  state.fromStep=null;
 }
+function displayedStages(p){
+ if(!p.readOptions)return p.steps.map((_,i)=>i);
+ const option=p.steps[state.step]?.option;
+ return p.steps.flatMap((st,i)=>i<=p.readOptions.decision||(option&&st.option===option)?[i]:[]);
+}
+function renderReadOptions(p){
+ const panel=$('readOptions');if(!panel)return;
+ const list=$('readOptionButtons');clear(list);panel.hidden=!p.readOptions;
+ if(!p.readOptions)return;
+ const active=p.steps[state.step]?.option;
+ for(const option of p.readOptions.choices){
+  const b=document.createElement('button');b.type='button';b.className='read-option'+(option.primary?' primary':'')+(option.id===active?' active':'');b.dataset.readOption=option.id;b.setAttribute('aria-pressed',String(option.id===active));
+  const strong=document.createElement('strong');strong.textContent=(option.primary?'주 공격 · ':option.id+'. ')+option.title;
+  const span=document.createElement('span');span.textContent=option.result;b.append(strong,span);
+  b.addEventListener('click',()=>{pause();state.step=p.readOptions.decision;changeStep(option.start);});list.append(b);
+ }
+}
 function timeline(p){
  const e=$('timeline');clear(e);if(p.referenceOnly)return;
- p.steps.forEach((st,i)=>{
+ displayedStages(p).forEach((i,localIndex)=>{const st=p.steps[i];
   const b=document.createElement('button');b.type='button';b.className=i===state.step?'selected':'';b.setAttribute('aria-pressed',String(i===state.step));
   if(st.branch)b.dataset.branch=st.branch;
-  const n=document.createElement('span');n.className='timeline-index';n.textContent=String(i+1).padStart(2,'0');
+  b.dataset.step=String(i+1);
+  const n=document.createElement('span');n.className='timeline-index';n.textContent=String(localIndex+1).padStart(2,'0');
   b.append(n,document.createTextNode(st.label));
   b.addEventListener('click',()=>{pause();changeStep(i);});e.append(b);
  });
@@ -256,6 +275,7 @@ function showNotes(p){
  $('slideLink').href=source(p);$('slideLink').querySelector('span').textContent=labelSource(p);
  $('videoLink').hidden=!p.video;if(p.video)$('videoLink').href=p.video;
  const ref=!!p.referenceOnly;
+ renderReadOptions(p);
  const zone=p.steps.some(s=>s.defenders);
  if($('defenseToggle')){$('defenseToggle').hidden=!zone;$('defenseToggle').setAttribute('aria-pressed',String(state.showDefense));$('defenseToggle').textContent=state.showDefense?'수비 ON':'수비 OFF';$('defenseLegend').hidden=!zone;}
  $('referenceOverlay').hidden=!ref;
@@ -263,16 +283,16 @@ function showNotes(p){
  $('overlaySource').href=source(p);
  $('transport').hidden=ref;$('timeline').hidden=ref;$('stepBox').hidden=ref;
  if(ref){pause();return;}
- const st=p.steps[state.step];const count=p.steps.length;
- $('currentNumber').textContent=String(state.step+1).padStart(2,'0')+' / '+String(count).padStart(2,'0');
+ const st=p.steps[state.step];const visibleStages=displayedStages(p),count=visibleStages.length,local=visibleStages.indexOf(state.step)+1;
+ $('currentNumber').textContent=String(local).padStart(2,'0')+' / '+String(count).padStart(2,'0');
  $('stepTitle').textContent=st.label;$('stepDescription').textContent=st.detail||'';
- $('progressText').textContent=(state.step+1)+' / '+count;
+ $('progressText').textContent=local+' / '+count;
  $('prev').disabled=state.step===0;
  $('first').disabled=state.step===0;
  $('next').disabled=branchNext(p,state.step)===null;
  const hasBranch=p.steps.some(s=>s.branch);
  $('branchNote').hidden=!hasBranch;
- if(hasBranch)$('branchNote').textContent='마지막 찬스는 선택지입니다. 옵션 A/B는 이어지는 동작이 아니므로 원하는 옵션을 직접 선택하세요.';
+ if(hasBranch)$('branchNote').textContent=p.readOptions?'수비 반응에 따른 별도 선택지입니다. 스크린 세팅 이후 원하는 옵션을 선택하세요. 3번 미들슛이 주 공격이며, D는 추가 도움수비에 대한 응용 예시입니다.':'마지막 찬스는 선택지입니다. 옵션 A/B는 이어지는 동작이 아니므로 원하는 옵션을 직접 선택하세요.';
  timeline(p);
 }
 function setURL(){
@@ -301,7 +321,7 @@ function changeStep(step){
 function auto(){
  const p=selectPlay();if(p.referenceOnly)return;
  if(state.timer!==null){pause();return;}
- if(branchNext(p,state.step)===null)changeStep(0);
+ if(branchNext(p,state.step)===null){if(p.readOptions){if(state.step===p.readOptions.decision)return;const option=p.readOptions.choices.find(o=>o.id===p.steps[state.step]?.option);if(option){state.step=p.readOptions.decision;changeStep(option.start);}else changeStep(0);}else changeStep(0);}
  $('autoplay').textContent='Ⅱ 일시정지';
  state.timer=setInterval(()=>{
   const next=branchNext(selectPlay(),state.step);
@@ -317,6 +337,7 @@ function saveSvg(){
  const style=svg('style',{},'.movement{fill:none;stroke:#286baf;stroke-width:3.7;marker-end:url(#cutHead)} .passing{fill:none;stroke:#d4554c;stroke-width:3.4;stroke-dasharray:8 6;marker-end:url(#passHead)} .shooting{fill:none;stroke:#c89429;stroke-width:3.6;stroke-dasharray:3 6;marker-end:url(#shotHead)} .screen-outline{fill:none;stroke:#fff5e3;stroke-width:12;stroke-linecap:round} .screen-line{fill:none;stroke:#7439af;stroke-width:7;stroke-linecap:round} .screen-label-leader{fill:none;stroke:#885ba7;stroke-width:1.4;stroke-dasharray:2 3} .screen-label rect{fill:#63408d;stroke:#fff9ec;stroke-width:1.5} .screen-label text{font-size:11px;font-weight:800;fill:#fff;dominant-baseline:middle;text-anchor:middle} .player .base{fill:#285f94;stroke:#fff7e6;stroke-width:3.3}.player text{font-size:20px;font-weight:850;fill:white;text-anchor:middle;dominant-baseline:middle}.ball-circle{fill:#ee9d33;stroke:#75471a;stroke-width:2}.zone-defender circle{fill:#f8e8da;stroke:#9c4236;stroke-width:3}.zone-defender text{fill:#9c4236;font-size:23px;text-anchor:middle;dominant-baseline:middle;font-weight:850}.zone-defender.trigger circle{fill:#f2c3a0;stroke:#a24c28}.defense-movement{fill:none;stroke:#9c4236;stroke-width:3.2;stroke-dasharray:5 5;marker-end:url(#passHead)}');
  copy.insertBefore(style,copy.firstChild);
  copy.querySelectorAll('g.player').forEach((g,i)=>{const [x,y]=mirror(st.pos[i]);g.setAttribute('transform','translate('+x+' '+y+')');});
+ copy.querySelectorAll('.zone-defender .defender-number').forEach(t=>t.setAttribute('style','font-size:13px'));
  copy.querySelectorAll('.zone-defender').forEach(g=>{const [x,y]=mirror(st.defenders[Number(g.dataset.defender)-1]);g.setAttribute('transform','translate('+x+' '+y+')');});
  if(st.defenders&&st.ballPosition){const [x,y]=mirror(st.ballPosition);copy.querySelector('.ball-marker')?.setAttribute('transform','translate('+x+' '+y+')');}
  const blob=new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'});

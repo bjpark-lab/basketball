@@ -84,3 +84,14 @@ body.team-ssit{--accent:#83d6df;--accent-strong:#b8eef1;--mint:#8bdef3}
 .zone-legend-symbol{font-style:normal;color:#f1ad99;font-size:16px;font-weight:850;vertical-align:middle;margin-right:3px}
 #defenseToggle[aria-pressed="true"]{border-color:#d7a899;color:#ffcfbe}
 .court-actions{flex-wrap:wrap;justify-content:flex-end}
+
+/* Read-and-react branches share the setup, then show one route at a time. */
+.read-options{margin:12px 0;padding:12px;border:1px solid #3c5969;border-radius:12px;background:#102632}
+.read-options h3{font-size:14px;margin:0 0 4px;color:#e7f1f4}.read-options p{font-size:11px;color:#a7bbc4;margin:0 0 9px}
+.read-option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.read-option{min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:10px 9px;border:1px solid #415d69;border-radius:9px;background:#192f3b;color:#ecf3f5;cursor:pointer;line-height:1.45}
+.read-option strong{font-size:12px}.read-option span{font-size:11px;color:#aec7d1}.read-option.active{border-color:#e7bf81;background:#354044}.read-option.active span{color:#ffdcab}
+#court .zone-defender text.defender-number{font-size:13px;letter-spacing:-.5px}
+@media(max-width:420px){.read-option{padding:8px 7px}.read-option strong{font-size:11px}.read-option span{font-size:10px}}
+
+.read-option.primary{border-color:#b8ab7d}.read-option.primary strong{color:#ffdd9e}

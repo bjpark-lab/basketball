@@ -13,7 +13,7 @@ const record = (name, ok, detail = '') => {
 };
 const assert = (v, label) => { if (!v) throw new Error(label); };
 const sites = [
-  { team: 'SSIT', route: 'ssit/', count: 17, first: '베이스 패턴', firstId: 'basic', deep: 'post-split' },
+  { team: 'SSIT', route: 'ssit/', count: 18, first: '베이스 패턴', firstId: 'basic', deep: 'post-split' },
   { team: 'MORE', route: 'more/', count: 22, first: '핀다운', firstId: 'pin-down', deep: 'spain' }
 ];
 (async () => {
@@ -134,34 +134,75 @@ const sites = [
       }catch(e){record('direct '+item.team,false,e.message);}
     }
 
-    // Zone offense: defender count, source screeners, rotation, hide/show and finish.
+    // Primary midrange and four counters share the realistic entry.
     try{
-      await page.goto(BASE+'ssit/?play=zone-2-3&step=2',{waitUntil:'load',timeout:45000});
-      assert((await page.locator('#playTitle').textContent()).trim()==='2-3 지역방어 공략','zone title');
-      assert(await page.locator('#timeline button').count()===6,'zone steps');
+      await page.goto(BASE+'ssit/?play=zone-2-3&step=3',{waitUntil:'load',timeout:45000});
+      assert(await page.locator('#playPaths [data-action-kind="pass"]').count()===1,'entry pass');
+      await page.locator('#next').click();
+      await page.waitForTimeout(1250);
+      assert(await page.locator('#timeline button').count()===4,'common steps');
       assert(await page.locator('#defenders .zone-defender').count()===5,'five defenders');
       assert(await page.locator('#screens path.screen-line').count()===2,'two screens');
-      assert(await page.locator('#playPaths [data-action-kind="move"]').count()===4,'four simultaneous movements');
-      const before=await page.locator('#defenders [data-defender="4"]').getAttribute('transform');
-      await page.locator('#timeline button').nth(2).click();
-      await page.waitForTimeout(1250);
-      const after=await page.locator('#defenders [data-defender="4"]').getAttribute('transform');
-      assert(before!==after,'central defender did not move');
-      assert(await page.locator('#playPaths [data-action-kind="defense"]').count()===1,'missing defense path');
-      await page.locator('#defenseToggle').click();
-      assert(await page.locator('#defenders .zone-defender').count()===0,'defense toggle off');
-      assert(await page.locator('#playPaths [data-action-kind="defense"]').count()===0,'defense path still visible');
-      await page.locator('#defenseToggle').click();
-      assert(await page.locator('#defenders .zone-defender').count()===5,'defense toggle on');
-      await page.locator('#timeline button').nth(4).click();
-      assert(await page.locator('#playPaths [data-bounce]').count()===1,'bounce marker missing');
-      await page.locator('#timeline button').nth(5).click();
-      assert(await page.locator('#playPaths [data-action-kind="shot"]').count()===1,'finish path missing');
+      assert(await page.locator('#playPaths [data-action-kind="move"]').count()===2,'two simultaneous screens');
+      assert(await page.locator('[data-read-option]').count()===5,'five choices');
+      assert(await page.locator('[data-read-option]').first().getAttribute('data-read-option')==='B','primary shot first');
+      assert(await page.locator('#next').isDisabled(),'must choose defense reaction');
+      const central=await page.locator('#defenders [data-defender="4"]').getAttribute('transform');
+      for(const option of [{id:'B',start:9,count:6,ball:3,centralMoves:false},{id:'A',start:5,count:8,ball:4,centralMoves:true},{id:'C',start:11,count:9,ball:4,centralMoves:false},{id:'E',start:21,count:7,ball:4,centralMoves:false},{id:'D',start:16,count:9,ball:5,centralMoves:true}]){
+        await page.locator('[data-read-option="'+option.id+'"]').click();
+        await page.waitForTimeout(1250);
+        assert(await page.locator('#timeline button').count()===option.count,'wrong branch timeline '+option.id);
+        assert(new URL(page.url()).searchParams.get('step')===String(option.start),'wrong branch start '+option.id);
+        const after=await page.locator('#defenders [data-defender="4"]').getAttribute('transform');
+        assert((central!==after)===option.centralMoves,'wrong central defense read '+option.id);
+        await page.locator('#defenseToggle').click();
+        assert(await page.locator('#defenders .zone-defender').count()===0,'defense toggle off');
+        assert(await page.locator('#playPaths [data-action-kind="defense"]').count()===0,'defense path off');
+        await page.locator('#defenseToggle').click();
+        assert(await page.locator('#defenders .zone-defender').count()===5,'defense toggle on');
+        await page.locator('#timeline button').last().click();
+        assert(await page.locator('#playPaths [data-action-kind="'+(option.id==='E'?'pass':'shot')+'"]').count()===1,'finish action '+option.id);
+        const ball=await page.evaluate(()=>window.PLAYBOOK_PLAYS.find(p=>p.id==='zone-2-3').steps[Number(new URL(location.href).searchParams.get('step'))-1].ball);
+        assert(ball===option.ball,'wrong finisher '+option.id);
+        assert(await page.locator('#next').isDisabled(),'must not cross options');
+        await page.locator('.court-wrap').screenshot({path:path.join(ART,'ssit-zone-'+option.id+'-finish.png'),animations:'disabled'});
+      }
+      await page.locator('[data-read-option="A"]').click();
+      await page.locator('#timeline [data-step="7"]').click();
+      assert(await page.locator('#playPaths [data-bounce]').count()===1,'bounce marker');
       await page.locator('#flip').click();
-      assert(await page.locator('#defenders .zone-defender').count()===5,'mirrored defenders missing');
-      await page.locator('.court-wrap').screenshot({path:path.join(ART,'ssit-zone-2-3-finish.png'),animations:'disabled'});
-      record('SSIT zone 2-3',true,'6 stages, source curves, 5 defenders, toggle and finish');
-    }catch(e){record('SSIT zone 2-3',false,e.message);}
+      assert(await page.locator('#defenders .zone-defender').count()===5,'mirrored defenders');
+      record('SSIT zone 2-3 reads',true,'primary midrange, realistic entry, five independent options');
+    }catch(e){record('SSIT zone 2-3 reads',false,e.message);}
+
+    // High-low entry: exact source sequence, no offense movement or invented screens.
+    try{
+      await page.goto(BASE+'ssit/?play=zone-high-low',{waitUntil:'load',timeout:45000});
+      assert((await page.locator('#playTitle').textContent()).trim()==='2-3 하이로우 엔트리','high-low title');
+      assert(await page.locator('#timeline button').count()===6,'six steps');
+      assert(await page.locator('#readOptions').isHidden(),'unrelated read choices hidden');
+      const initial=await page.locator('#players .player').evaluateAll(g=>g.map(x=>x.getAttribute('transform')).join('|'));
+      const low=await page.locator('#defenders [data-defender="3"]').getAttribute('transform');
+      const center=await page.locator('#defenders [data-defender="4"]').getAttribute('transform');
+      for(let i=1;i<6;i++){
+        await page.locator('#timeline button').nth(i).click();
+        await page.waitForTimeout(1250);
+        assert(await page.locator('#players .player').evaluateAll(g=>g.map(x=>x.getAttribute('transform')).join('|'))===initial,'offense should hold positions');
+        assert(await page.locator('#defenders .zone-defender').count()===5,'five defenders');
+        assert(await page.locator('#screens path.screen-line').count()===0,'no screen');
+        assert(await page.locator('#playPaths [data-action-kind="'+([1,3,5].includes(i)?'pass':'defense')+'"]').count()===1,'action '+i);
+        if(i===2)assert(await page.locator('#defenders [data-defender="3"]').getAttribute('transform')!==low,'low defender jumps');
+        if(i===4)assert(await page.locator('#defenders [data-defender="4"]').getAttribute('transform')!==center,'central help');
+      }
+      assert(await page.locator('#next').isDisabled(),'source ends with 5 catch');
+      assert(await page.locator('#playPaths [data-action-kind="shot"]').count()===0,'no invented shot');
+      await page.locator('#defenseToggle').click();
+      assert(await page.locator('#defenders .zone-defender').count()===0,'hide defense');
+      await page.locator('#defenseToggle').click();
+      await page.locator('#flip').click();
+      assert(await page.locator('#defenders .zone-defender').count()===5,'mirror defenders');
+      record('SSIT high-low entry',true,'six source steps, fixed offense, three passes, two defender reactions');
+    }catch(e){record('SSIT high-low entry',false,e.message);}
 
     // Explicit public DOM and screenshot checks for the previously missing screen marks.
     const screenChecks=[
