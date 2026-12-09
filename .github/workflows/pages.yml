@@ -2,16 +2,17 @@ name: Basketball Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: basketball-pages
+  group: basketball-pages-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   validate:
+    name: Playbook validation
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -52,15 +53,22 @@ jobs:
           path: basketball-smoke-artifacts/
           if-no-files-found: ignore
       - name: Stage deployment artifact
+        if: github.event_name != 'pull_request'
         run: |
           mkdir -p _site
           cp -R index.html ssit more shared plays horns-pin-down _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           path: _site
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: validate
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
