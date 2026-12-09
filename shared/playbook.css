@@ -93,3 +93,5 @@ body.team-ssit{--accent:#83d6df;--accent-strong:#b8eef1;--mint:#8bdef3}
 .read-option strong{font-size:12px}.read-option span{font-size:11px;color:#aec7d1}.read-option.active{border-color:#e7bf81;background:#354044}.read-option.active span{color:#ffdcab}
 #court .zone-defender text.defender-number{font-size:13px;letter-spacing:-.5px}
 @media(max-width:420px){.read-option{padding:8px 7px}.read-option strong{font-size:11px}.read-option span{font-size:10px}}
+
+.read-option.primary{border-color:#b8ab7d}.read-option.primary strong{color:#ffdd9e}

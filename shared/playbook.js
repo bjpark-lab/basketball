@@ -247,8 +247,8 @@ function renderReadOptions(p){
  if(!p.readOptions)return;
  const active=p.steps[state.step]?.option;
  for(const option of p.readOptions.choices){
-  const b=document.createElement('button');b.type='button';b.className='read-option'+(option.id===active?' active':'');b.dataset.readOption=option.id;b.setAttribute('aria-pressed',String(option.id===active));
-  const strong=document.createElement('strong');strong.textContent=option.id+'. '+option.title;
+  const b=document.createElement('button');b.type='button';b.className='read-option'+(option.primary?' primary':'')+(option.id===active?' active':'');b.dataset.readOption=option.id;b.setAttribute('aria-pressed',String(option.id===active));
+  const strong=document.createElement('strong');strong.textContent=(option.primary?'주 공격 · ':option.id+'. ')+option.title;
   const span=document.createElement('span');span.textContent=option.result;b.append(strong,span);
   b.addEventListener('click',()=>{pause();state.step=p.readOptions.decision;changeStep(option.start);});list.append(b);
  }
@@ -292,7 +292,7 @@ function showNotes(p){
  $('next').disabled=branchNext(p,state.step)===null;
  const hasBranch=p.steps.some(s=>s.branch);
  $('branchNote').hidden=!hasBranch;
- if(hasBranch)$('branchNote').textContent=p.readOptions?'수비 반응에 따른 별도 선택지입니다. 스크린 세팅 이후 원하는 옵션을 선택하세요. D는 추가 도움수비에 대한 응용 예시입니다.':'마지막 찬스는 선택지입니다. 옵션 A/B는 이어지는 동작이 아니므로 원하는 옵션을 직접 선택하세요.';
+ if(hasBranch)$('branchNote').textContent=p.readOptions?'수비 반응에 따른 별도 선택지입니다. 스크린 세팅 이후 원하는 옵션을 선택하세요. 3번 미들슛이 주 공격이며, D는 추가 도움수비에 대한 응용 예시입니다.':'마지막 찬스는 선택지입니다. 옵션 A/B는 이어지는 동작이 아니므로 원하는 옵션을 직접 선택하세요.';
  timeline(p);
 }
 function setURL(){

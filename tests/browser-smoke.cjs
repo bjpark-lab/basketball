@@ -134,18 +134,21 @@ const sites = [
       }catch(e){record('direct '+item.team,false,e.message);}
     }
 
-    // All four zone reads start from the same screen setup, then follow separate timelines.
+    // Primary midrange and four counters share the realistic entry.
     try{
-      await page.goto(BASE+'ssit/?play=zone-2-3&step=2',{waitUntil:'load',timeout:45000});
-      assert((await page.locator('#playTitle').textContent()).trim()==='2-3 지역방어 공략','zone title');
-      assert(await page.locator('#timeline button').count()===2,'common steps');
+      await page.goto(BASE+'ssit/?play=zone-2-3&step=3',{waitUntil:'load',timeout:45000});
+      assert(await page.locator('#playPaths [data-action-kind="pass"]').count()===1,'entry pass');
+      await page.locator('#next').click();
+      await page.waitForTimeout(1250);
+      assert(await page.locator('#timeline button').count()===4,'common steps');
       assert(await page.locator('#defenders .zone-defender').count()===5,'five defenders');
       assert(await page.locator('#screens path.screen-line').count()===2,'two screens');
-      assert(await page.locator('#playPaths [data-action-kind="move"]').count()===4,'four simultaneous movements');
-      assert(await page.locator('[data-read-option]').count()===4,'four choices');
+      assert(await page.locator('#playPaths [data-action-kind="move"]').count()===2,'two simultaneous screens');
+      assert(await page.locator('[data-read-option]').count()===5,'five choices');
+      assert(await page.locator('[data-read-option]').first().getAttribute('data-read-option')==='B','primary shot first');
       assert(await page.locator('#next').isDisabled(),'must choose defense reaction');
       const central=await page.locator('#defenders [data-defender="4"]').getAttribute('transform');
-      for(const option of [{id:'A',start:3,count:6,ball:4,centralMoves:true},{id:'B',start:7,count:4,ball:3,centralMoves:false},{id:'C',start:9,count:7,ball:4,centralMoves:false},{id:'D',start:14,count:7,ball:5,centralMoves:true}]){
+      for(const option of [{id:'B',start:9,count:6,ball:3,centralMoves:false},{id:'A',start:5,count:8,ball:4,centralMoves:true},{id:'C',start:11,count:9,ball:4,centralMoves:false},{id:'E',start:21,count:7,ball:4,centralMoves:false},{id:'D',start:16,count:9,ball:5,centralMoves:true}]){
         await page.locator('[data-read-option="'+option.id+'"]').click();
         await page.waitForTimeout(1250);
         assert(await page.locator('#timeline button').count()===option.count,'wrong branch timeline '+option.id);
@@ -154,25 +157,22 @@ const sites = [
         assert((central!==after)===option.centralMoves,'wrong central defense read '+option.id);
         await page.locator('#defenseToggle').click();
         assert(await page.locator('#defenders .zone-defender').count()===0,'defense toggle off');
-        assert(await page.locator('#playPaths [data-action-kind="defense"]').count()===0,'defense arrow toggle off');
+        assert(await page.locator('#playPaths [data-action-kind="defense"]').count()===0,'defense path off');
         await page.locator('#defenseToggle').click();
         assert(await page.locator('#defenders .zone-defender').count()===5,'defense toggle on');
         await page.locator('#timeline button').last().click();
-        assert(await page.locator('#playPaths [data-action-kind="shot"]').count()===1,'finish path missing '+option.id);
+        assert(await page.locator('#playPaths [data-action-kind="'+(option.id==='E'?'pass':'shot')+'"]').count()===1,'finish action '+option.id);
         const ball=await page.evaluate(()=>window.PLAYBOOK_PLAYS.find(p=>p.id==='zone-2-3').steps[Number(new URL(location.href).searchParams.get('step'))-1].ball);
         assert(ball===option.ball,'wrong finisher '+option.id);
-        assert(await page.locator('#next').isDisabled(),'next must not cross options '+option.id);
+        assert(await page.locator('#next').isDisabled(),'must not cross options');
         await page.locator('.court-wrap').screenshot({path:path.join(ART,'ssit-zone-'+option.id+'-finish.png'),animations:'disabled'});
       }
-      await page.locator('[data-read-option="C"]').click();
-      await page.locator('#timeline [data-step="10"]').click();
-      assert(await page.locator('#playPaths [data-action-kind="pass"]').count()===1,'high post pass');
       await page.locator('[data-read-option="A"]').click();
-      await page.locator('#timeline [data-step="5"]').click();
-      assert(await page.locator('#playPaths [data-bounce]').count()===1,'bounce marker missing');
+      await page.locator('#timeline [data-step="7"]').click();
+      assert(await page.locator('#playPaths [data-bounce]').count()===1,'bounce marker');
       await page.locator('#flip').click();
-      assert(await page.locator('#defenders .zone-defender').count()===5,'mirrored defenders missing');
-      record('SSIT zone 2-3 reads',true,'4 independent options; defender response, finish, toggle, mirror');
+      assert(await page.locator('#defenders .zone-defender').count()===5,'mirrored defenders');
+      record('SSIT zone 2-3 reads',true,'primary midrange, realistic entry, five independent options');
     }catch(e){record('SSIT zone 2-3 reads',false,e.message);}
 
     // Explicit public DOM and screenshot checks for the previously missing screen marks.
