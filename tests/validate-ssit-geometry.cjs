@@ -64,6 +64,7 @@ assert(pptUp?.steps[0].pos[3][0]===28&&pptUp?.steps[0].pos[4][0]===471,'PPT Horn
 assert(pptUp?.steps[0].arrows.length===2&&pptUp?.steps[1].arrows.length===4,'PPT Horn UP original arrows changed');
 assert(nPpt===10&&nRich===8&&nFrames===93,'Unexpected SSIT library composition');
 const zone=plays.find(p=>p.id==='zone-2-3');
+assert(zone?.title==='더블 갭 (2-3 존 공략)'&&zone.call==='갭','Double Gap name and court call');
 assert(zone?.cat==='지역방어'&&zone.steps.length===23,'Zone read stages');
 assert(zone.steps.slice(0,4).map(s=>s.ball).join(',')==='1,1,3,3','Realistic entry ball ownership');
 assert(zone.steps[1].motionRoutes[1]&&zone.steps[1].motionRoutes[2]&&zone.steps[2].ballRoute&&zone.steps[3].sourceScreenLines?.map(m=>m.s).join(',')==='2,5','Entry and screens');
