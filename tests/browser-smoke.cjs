@@ -137,6 +137,8 @@ const sites = [
     // Primary midrange and four counters share the realistic entry.
     try{
       await page.goto(BASE+'ssit/?play=zone-2-3&step=3',{waitUntil:'load',timeout:45000});
+      assert((await page.locator('#playTitle').textContent()).trim()==='더블 갭 (2-3 존 공략)','Double Gap title');
+      assert((await page.locator('#playCall').textContent()).trim()==='갭','Double Gap call');
       assert(await page.locator('#playPaths [data-action-kind="pass"]').count()===1,'entry pass');
       await page.locator('#next').click();
       await page.waitForTimeout(1250);
