@@ -1,0 +1,73 @@
+name: Basketball Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: basketball-pages
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate playbook data
+        run: |
+          node tests/validate-more-geometry.cjs
+          node tests/validate-ssit-geometry.cjs
+          node tests/validate-screen-layout.cjs
+      - name: Install browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/basketball-browser" playwright@1.58.2 --no-save --no-audit --no-fund
+          "$RUNNER_TEMP/basketball-browser/node_modules/.bin/playwright" install chromium
+      - name: Test standalone site at project URL
+        env:
+          NODE_PATH: ${{ runner.temp }}/basketball-browser/node_modules
+          PLAYBOOK_BASE_URL: http://127.0.0.1:8765/basketball/
+        run: |
+          mkdir -p "$RUNNER_TEMP/site/basketball"
+          cp -R index.html ssit more shared plays horns-pin-down "$RUNNER_TEMP/site/basketball/"
+          touch "$RUNNER_TEMP/site/basketball/.nojekyll"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" >"$RUNNER_TEMP/http.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS "$PLAYBOOK_BASE_URL" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$PLAYBOOK_BASE_URL" >/dev/null
+          node tests/browser-smoke.cjs
+      - name: Upload browser captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: basketball-browser-screenshots
+          path: basketball-smoke-artifacts/
+          if-no-files-found: ignore
+      - name: Stage deployment artifact
+        run: |
+          mkdir -p _site
+          cp -R index.html ssit more shared plays horns-pin-down _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
