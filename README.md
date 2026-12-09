@@ -3,7 +3,7 @@
 SSIT / MORE 팀 농구 전술판의 독립 저장소.
 
 - 사이트: https://bjpark-lab.github.io/basketball/
-- SSIT (16개): https://bjpark-lab.github.io/basketball/ssit/
+- SSIT (17개): https://bjpark-lab.github.io/basketball/ssit/
 - MORE (22개): https://bjpark-lab.github.io/basketball/more/
 
 ## 구성

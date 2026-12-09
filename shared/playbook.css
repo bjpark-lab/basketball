@@ -74,3 +74,13 @@ body.team-ssit{--accent:#83d6df;--accent-strong:#b8eef1;--mint:#8bdef3}
 
 /* A dotted purple bar is a reconstructed contact example, not a line found in the source. */
 .court-wrap .screen-example{stroke-dasharray:5 4;opacity:.86}
+
+/* Defense is only available for plays with explicit source defender coordinates. */
+#court .zone-player{transition:none}
+#court .zone-defender circle{fill:#f8e8da;stroke:#9c4236;stroke-width:3}
+#court .zone-defender text{fill:#9c4236;font-size:23px;text-anchor:middle;dominant-baseline:middle;font-weight:850;pointer-events:none}
+#court .zone-defender.trigger circle{fill:#f2c3a0;stroke:#a24c28}
+#court .defense-movement{fill:none;stroke:#9c4236;stroke-width:3.2;stroke-dasharray:5 5;marker-end:url(#passHead)}
+.zone-legend-symbol{font-style:normal;color:#f1ad99;font-size:16px;font-weight:850;vertical-align:middle;margin-right:3px}
+#defenseToggle[aria-pressed="true"]{border-color:#d7a899;color:#ffcfbe}
+.court-actions{flex-wrap:wrap;justify-content:flex-end}
