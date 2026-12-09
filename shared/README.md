@@ -4,7 +4,7 @@
 
 - `shared/playbook.css`: 코트/목록/단계/모바일 레이아웃
 - `shared/playbook.js`: 동일한 코트 SVG, 선수/볼/화살표, 단계 이동, 자동 재생, 좌우 반전, 즐겨찾기, 공유
-- `ssit/plays.js`: SSIT 전술 17개
+- `ssit/plays.js`: SSIT 전술 18개
 - `more/plays.js`: MORE 전술 22개
 - `{ssit,more}/index.html`: 팀별 제목·분류·원본 참조만 다르게 설정
 

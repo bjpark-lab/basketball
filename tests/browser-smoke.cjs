@@ -13,7 +13,7 @@ const record = (name, ok, detail = '') => {
 };
 const assert = (v, label) => { if (!v) throw new Error(label); };
 const sites = [
-  { team: 'SSIT', route: 'ssit/', count: 17, first: '베이스 패턴', firstId: 'basic', deep: 'post-split' },
+  { team: 'SSIT', route: 'ssit/', count: 18, first: '베이스 패턴', firstId: 'basic', deep: 'post-split' },
   { team: 'MORE', route: 'more/', count: 22, first: '핀다운', firstId: 'pin-down', deep: 'spain' }
 ];
 (async () => {
@@ -174,6 +174,35 @@ const sites = [
       assert(await page.locator('#defenders .zone-defender').count()===5,'mirrored defenders');
       record('SSIT zone 2-3 reads',true,'primary midrange, realistic entry, five independent options');
     }catch(e){record('SSIT zone 2-3 reads',false,e.message);}
+
+    // High-low entry: exact source sequence, no offense movement or invented screens.
+    try{
+      await page.goto(BASE+'ssit/?play=zone-high-low',{waitUntil:'load',timeout:45000});
+      assert((await page.locator('#playTitle').textContent()).trim()==='2-3 하이로우 엔트리','high-low title');
+      assert(await page.locator('#timeline button').count()===6,'six steps');
+      assert(await page.locator('#readOptions').isHidden(),'unrelated read choices hidden');
+      const initial=await page.locator('#players .player').evaluateAll(g=>g.map(x=>x.getAttribute('transform')).join('|'));
+      const low=await page.locator('#defenders [data-defender="3"]').getAttribute('transform');
+      const center=await page.locator('#defenders [data-defender="4"]').getAttribute('transform');
+      for(let i=1;i<6;i++){
+        await page.locator('#timeline button').nth(i).click();
+        await page.waitForTimeout(1250);
+        assert(await page.locator('#players .player').evaluateAll(g=>g.map(x=>x.getAttribute('transform')).join('|'))===initial,'offense should hold positions');
+        assert(await page.locator('#defenders .zone-defender').count()===5,'five defenders');
+        assert(await page.locator('#screens path.screen-line').count()===0,'no screen');
+        assert(await page.locator('#playPaths [data-action-kind="'+([1,3,5].includes(i)?'pass':'defense')+'"]').count()===1,'action '+i);
+        if(i===2)assert(await page.locator('#defenders [data-defender="3"]').getAttribute('transform')!==low,'low defender jumps');
+        if(i===4)assert(await page.locator('#defenders [data-defender="4"]').getAttribute('transform')!==center,'central help');
+      }
+      assert(await page.locator('#next').isDisabled(),'source ends with 5 catch');
+      assert(await page.locator('#playPaths [data-action-kind="shot"]').count()===0,'no invented shot');
+      await page.locator('#defenseToggle').click();
+      assert(await page.locator('#defenders .zone-defender').count()===0,'hide defense');
+      await page.locator('#defenseToggle').click();
+      await page.locator('#flip').click();
+      assert(await page.locator('#defenders .zone-defender').count()===5,'mirror defenders');
+      record('SSIT high-low entry',true,'six source steps, fixed offense, three passes, two defender reactions');
+    }catch(e){record('SSIT high-low entry',false,e.message);}
 
     // Explicit public DOM and screenshot checks for the previously missing screen marks.
     const screenChecks=[
