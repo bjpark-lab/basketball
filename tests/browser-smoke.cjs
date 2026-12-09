@@ -13,7 +13,7 @@ const record = (name, ok, detail = '') => {
 };
 const assert = (v, label) => { if (!v) throw new Error(label); };
 const sites = [
-  { team: 'SSIT', route: 'ssit/', count: 16, first: '베이스 패턴', firstId: 'basic', deep: 'post-split' },
+  { team: 'SSIT', route: 'ssit/', count: 17, first: '베이스 패턴', firstId: 'basic', deep: 'post-split' },
   { team: 'MORE', route: 'more/', count: 22, first: '핀다운', firstId: 'pin-down', deep: 'spain' }
 ];
 (async () => {
@@ -133,6 +133,35 @@ const sites = [
         record('direct '+item.team,true,heading+' '+progress);
       }catch(e){record('direct '+item.team,false,e.message);}
     }
+
+    // Zone offense: defender count, source screeners, rotation, hide/show and finish.
+    try{
+      await page.goto(BASE+'ssit/?play=zone-2-3&step=2',{waitUntil:'load',timeout:45000});
+      assert((await page.locator('#playTitle').textContent()).trim()==='2-3 지역방어 공략','zone title');
+      assert(await page.locator('#timeline button').count()===6,'zone steps');
+      assert(await page.locator('#defenders .zone-defender').count()===5,'five defenders');
+      assert(await page.locator('#screens path.screen-line').count()===2,'two screens');
+      assert(await page.locator('#playPaths [data-action-kind="move"]').count()===4,'four simultaneous movements');
+      const before=await page.locator('#defenders [data-defender="4"]').getAttribute('transform');
+      await page.locator('#timeline button').nth(2).click();
+      await page.waitForTimeout(1250);
+      const after=await page.locator('#defenders [data-defender="4"]').getAttribute('transform');
+      assert(before!==after,'central defender did not move');
+      assert(await page.locator('#playPaths [data-action-kind="defense"]').count()===1,'missing defense path');
+      await page.locator('#defenseToggle').click();
+      assert(await page.locator('#defenders .zone-defender').count()===0,'defense toggle off');
+      assert(await page.locator('#playPaths [data-action-kind="defense"]').count()===0,'defense path still visible');
+      await page.locator('#defenseToggle').click();
+      assert(await page.locator('#defenders .zone-defender').count()===5,'defense toggle on');
+      await page.locator('#timeline button').nth(4).click();
+      assert(await page.locator('#playPaths [data-bounce]').count()===1,'bounce marker missing');
+      await page.locator('#timeline button').nth(5).click();
+      assert(await page.locator('#playPaths [data-action-kind="shot"]').count()===1,'finish path missing');
+      await page.locator('#flip').click();
+      assert(await page.locator('#defenders .zone-defender').count()===5,'mirrored defenders missing');
+      await page.locator('.court-wrap').screenshot({path:path.join(ART,'ssit-zone-2-3-finish.png'),animations:'disabled'});
+      record('SSIT zone 2-3',true,'6 stages, source curves, 5 defenders, toggle and finish');
+    }catch(e){record('SSIT zone 2-3',false,e.message);}
 
     // Explicit public DOM and screenshot checks for the previously missing screen marks.
     const screenChecks=[

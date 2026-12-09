@@ -6,7 +6,7 @@ const plays=environment.window.PLAYBOOK_PLAYS||[];
 const errors=[],ids=new Set();
 let nFrames=0,nPpt=0,nRich=0;
 const assert=(ok,msg)=>{if(!ok)errors.push(msg)};
-assert(plays.length===16,'SSIT expected 16 tactics');
+assert(plays.length===17,'SSIT expected 17 tactics');
 for(const p of plays){
  assert(!ids.has(p.id),'Duplicate ID '+p.id);ids.add(p.id);
  const snapshot=!!p.steps[0]?.legacy;snapshot?nPpt++:nRich++;
@@ -62,7 +62,17 @@ assert(pptUp?.steps.length===2&&pptUp.steps.every(s=>s.legacy&&s.snapshot),'Orig
 assert(htmlUp?.steps.length===7&&htmlUp.steps.every(s=>!s.legacy),'Detailed HTML Horn UP missing');
 assert(pptUp?.steps[0].pos[3][0]===28&&pptUp?.steps[0].pos[4][0]===471,'PPT Horn UP original corner players changed');
 assert(pptUp?.steps[0].arrows.length===2&&pptUp?.steps[1].arrows.length===4,'PPT Horn UP original arrows changed');
-assert(nPpt===10&&nRich===6&&nFrames===64,'Unexpected SSIT library composition');
+assert(nPpt===10&&nRich===7&&nFrames===70,'Unexpected SSIT library composition');
+const zone=plays.find(p=>p.id==='zone-2-3');
+assert(zone?.cat==='지역방어'&&zone.steps.length===6,'Missing six-stage zone offense');
+assert(zone.steps.map(s=>s.ball).join(',')==='3,3,3,3,4,4','Zone ball ownership');
+assert(zone.steps.every(s=>s.defenders?.length===5&&s.defenders.every(p=>p.length===2&&p.every(Number.isFinite))),'Missing five zone defenders');
+assert(zone.steps.slice(1,5).every(s=>s.sourceScreenLines?.map(m=>m.s).join(',')==='2,5'),'Incorrect zone screeners');
+assert(zone.steps[1].motionRoutes[3].length===4&&zone.steps[2].defenseRoutes[4].length===3&&zone.steps[3].motionRoutes[4].length===4,'Missing source curves');
+assert(zone.steps[4].ballRoute.length===3&&zone.steps[5].ballRoute.length===3,'Missing bounce pass or finish');
+assert(zone.steps[1].pos[2][0]===250&&zone.steps[2].pos[2][0]<zone.steps[1].pos[2][0],'3 must attack left from top');
+assert(zone.steps[2].defenders[3][1]>zone.steps[1].defenders[3][1],'Central defender must move out');
+assert(zone.steps[3].pos[3][1]<zone.steps[2].pos[3][1],'4 must dive toward rim');
 const source=fs.readFileSync(path.join(root,'shared/playbook.js'),'utf8');
 assert(source.includes('!st.legacy&&!prior.legacy'),'PPT frames should not animate a movement between diagrams');
 assert(source.includes('st.ballPosition'),'Independent original PPT ball marks lost');
